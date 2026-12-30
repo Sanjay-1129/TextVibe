@@ -386,6 +386,9 @@
     var previewTag = isPreview
       ? '<span class="badge" style="background:var(--surface-muted);color:var(--muted);border-color:var(--line)">Live preview</span>'
       : "";
+    var hybridTag = r.adjusted
+      ? '<span class="badge" style="background:var(--gold-soft);color:var(--gold);border-color:var(--line-strong)" title="Paired Linear SVM with everyday phrase & negation cues to resolve weak/uncertain scoring">Context-paired</span>'
+      : "";
 
     var bars = r.scores.map(function (s) {
       var m = EMO[s.emotion];
@@ -413,7 +416,7 @@
       '<div class="res-ico ' + emoCls + '" aria-hidden="true">' + e.ico + '</div>' +
       '<div class="res-meta">' +
       '<div class="small">Predicted emotion</div>' +
-      '<div class="res-emo-row"><div class="res-emo ' + emoCls + '">' + e.label + '</div>' + badge + previewTag + '</div>' +
+      '<div class="res-emo-row"><div class="res-emo ' + emoCls + '">' + e.label + '</div>' + badge + hybridTag + previewTag + '</div>' +
       '</div></div>' +
       '<div class="quote">' + highlightQuote(text, r.words) + '</div>' +
       '<div class="margin-grid">' +

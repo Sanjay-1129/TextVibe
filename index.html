@@ -3301,7 +3301,7 @@ td.num {
           <span class="pipeline-arrow" aria-hidden="true">&rarr;</span>
           <span class="pipeline-step">2. TF-IDF 30K vocabulary weighting</span>
           <span class="pipeline-arrow" aria-hidden="true">&rarr;</span>
-          <span class="pipeline-step">3. Linear SVM 6-emotion scoring</span>
+          <span class="pipeline-step">3. Hybrid Linear SVM + Lexicon scoring</span>
         </div>
       </div>
     </section>
@@ -3511,7 +3511,7 @@ td.num {
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <span><span class="footer-brand">TextVibe</span> &middot; Classic Emotion Detection Studio &middot; Linear SVM with TF-IDF</span>
+      <span><span class="footer-brand">TextVibe</span> &middot; Classic Emotion Detection Studio &middot; Hybrid Linear SVM + Negation-Aware Lexicon</span>
       <span style="display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap">
         <span>Runs locally in your browser &middot; No text is uploaded</span>
         <button class="link-btn" id="shortcuts-btn" type="button" aria-haspopup="dialog" aria-controls="shortcuts-modal" style="font-weight:500">Shortcuts (?)</button>
@@ -3595,9 +3595,9 @@ td.num {
 
 <script src="model.js"></script>
 <script src="metrics.js"></script>
-<script src="engine.js"></script>
+<script src="engine.js?v=2"></script>
 <script src="auth.js?v=2"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 <script>
   /* Preview-mode fallback: only runs if sibling JS files failed to load */
   if (!window.__TEXTVIBE_APP_READY) {
