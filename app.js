@@ -38,6 +38,7 @@
   var metrics = window.EMOTION_METRICS || {};
   var auth = window.TextVibeAuth;
   var currentSession = null;
+  var histCache = [];
   var lastFocusedBeforeModal = null;
   var showAllHistory = false;
   var lastBatchRows = [];
@@ -57,6 +58,7 @@
   var navMenu = $("nav-menu");
   var confirmModal = $("confirm-modal");
   var profileModal = $("profile-modal");
+  var adminModal = $("admin-modal");
   var shortcutsModal = $("shortcuts-modal");
   var toastRegion = $("toast-region");
   var liveToggle = $("live-toggle");
@@ -246,7 +248,7 @@
   }
 
   /* -----------------------------------------
-     Per-user history storage
+     Per-user history storage (Neon PostgreSQL or localStorage)
      ----------------------------------------- */
   function getHistoryKey() {
     if (!currentSession || !currentSession.username) return null;
@@ -254,6 +256,9 @@
   }
 
   function loadHist() {
+    if (auth.isServerMode && auth.isServerMode()) {
+      return histCache.slice();
+    }
     var key = getHistoryKey();
     if (!key) return [];
     try {
@@ -265,6 +270,10 @@
   }
 
   function saveHist(h) {
+    if (auth.isServerMode && auth.isServerMode()) {
+      histCache = h.slice(0, HIST_CAP);
+      return;
+    }
     var key = getHistoryKey();
     if (!key) return;
     try {
@@ -272,8 +281,33 @@
     } catch (e) {}
   }
 
+  async function refreshHistoryFromServer() {
+    if (!auth.isServerMode || !auth.isServerMode()) {
+      renderHistory();
+      return;
+    }
+    try {
+      var rows = await auth.fetchHistory();
+      histCache = Array.isArray(rows) ? rows : [];
+    } catch (e) {
+      histCache = [];
+    }
+    renderHistory();
+  }
+
   function appendHistoryEntries(entries) {
     if (!entries.length) return;
+    if (auth.isServerMode && auth.isServerMode()) {
+      auth.saveHistoryEntries(entries).then(function (saved) {
+        if (Array.isArray(saved) && saved.length) {
+          histCache = saved.concat(histCache).slice(0, HIST_CAP);
+          renderHistory();
+        }
+      }, function () {
+        showToast("Could not save analysis to database.", "error");
+      });
+      return;
+    }
     var h = loadHist();
     var combined = entries.concat(h).slice(0, HIST_CAP);
     saveHist(combined);
@@ -899,6 +933,19 @@
           var idx = Number(btn.getAttribute("data-hist-del"));
           var next = loadHist();
           if (idx >= 0 && idx < next.length) {
+            var targetItem = next[idx];
+            if (auth.isServerMode && auth.isServerMode() && targetItem && targetItem.id) {
+              auth.deleteHistoryEntry(targetItem.id).then(function (ok) {
+                if (!ok) {
+                  showToast("Could not delete analysis.", "error");
+                  return;
+                }
+                histCache = histCache.filter(function (item) { return item.id !== targetItem.id; });
+                renderHistory();
+                showToast("Analysis removed.", "info");
+              });
+              return;
+            }
             next.splice(idx, 1);
             saveHist(next);
             renderHistory();
@@ -1105,6 +1152,20 @@
     if (e.target === confirmModal) closeConfirmModal();
   });
   $("confirm-ok").addEventListener("click", function () {
+    if (auth.isServerMode && auth.isServerMode()) {
+      auth.clearHistoryAll().then(function (ok) {
+        if (!ok) {
+          showToast("Could not clear database journal.", "error");
+          return;
+        }
+        histCache = [];
+        showAllHistory = false;
+        renderHistory();
+        closeConfirmModal();
+        showToast("Analysis history cleared.", "info");
+      });
+      return;
+    }
     saveHist([]);
     showAllHistory = false;
     renderHistory();
@@ -1124,8 +1185,10 @@
     $("profile-handle").textContent = "@" + currentSession.username;
     $("profile-email").textContent = email || "\u2014";
     $("profile-since").textContent = created ? formatRelativeTime(created) : "\u2014";
-    $("profile-session").textContent = currentSession.storage === "local" ? "Persistent" : "This tab only";
+    $("profile-session").textContent = (auth.isServerMode && auth.isServerMode() ? "Neon DB \u00B7 " : "") + (currentSession.storage === "local" ? "Persistent" : "This tab only");
     $("profile-count").textContent = String(loadHist().length);
+    var adminBtn = $("profile-admin-btn");
+    if (adminBtn) adminBtn.hidden = !Boolean(currentSession.isAdmin && auth.isServerMode && auth.isServerMode());
     $("profile-edit-name").value = name;
     $("profile-edit-name").setAttribute("aria-invalid", "false");
     $("profile-name-err").hidden = true;
@@ -1152,11 +1215,11 @@
     if (e.target === profileModal) closeProfileModal();
   });
 
-  $("profile-form").addEventListener("submit", function (e) {
+  $("profile-form").addEventListener("submit", async function (e) {
     e.preventDefault();
     if (!currentSession || !auth.updateDisplayName) return;
     var val = $("profile-edit-name").value;
-    var res = auth.updateDisplayName(currentSession.username, val);
+    var res = await auth.updateDisplayName(currentSession.username, val);
     var errEl = $("profile-name-err");
     if (!res.ok) {
       $("profile-edit-name").setAttribute("aria-invalid", "true");
@@ -1214,9 +1277,76 @@
     if (e.target === shortcutsModal) closeShortcutsModal();
   });
 
+  async function loadAdminDirectory() {
+    var body = $("admin-modal-body");
+    if (!body) return;
+    body.innerHTML = '<p class="small">Loading users from Neon PostgreSQL...</p>';
+    var res = await auth.fetchAdminUsers();
+    if (!res || !res.ok) {
+      body.innerHTML = '<div class="notice err" role="alert">' + esc((res && res.error) || "Could not load user directory.") + '</div>';
+      return;
+    }
+    var userRows = (res.users || []).map(function (u) {
+      return '<tr>' +
+        '<td><strong>' + esc(u.name) + '</strong><br><span class="small">@' + esc(u.username) + '</span></td>' +
+        '<td>' + esc(u.email) + '</td>' +
+        '<td>' + esc(formatRelativeTime(u.created_at)) + '</td>' +
+        '<td>' + esc(u.last_login_at ? formatRelativeTime(u.last_login_at) : "\u2014") + '</td>' +
+        '<td class="num">' + esc(u.login_count) + '</td>' +
+        '<td class="num">' + esc(u.analysis_count) + '</td>' +
+        '</tr>';
+    }).join("");
+    var loginRows = (res.recentLogins || []).slice(0, 15).map(function (l) {
+      return '<tr>' +
+        '<td>@' + esc(l.username) + '</td>' +
+        '<td>' + esc(l.email) + '</td>' +
+        '<td>' + esc(formatRelativeTime(l.logged_in_at)) + '</td>' +
+        '</tr>';
+    }).join("");
+
+    body.innerHTML =
+      '<div class="small" style="margin-bottom:10px"><strong>' + esc(res.totalUsers) + '</strong> registered account' + (res.totalUsers === 1 ? "" : "s") + ' in Neon PostgreSQL</div>' +
+      '<div class="table-wrap" style="max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md);padding:0 8px">' +
+      '<table><thead><tr><th>User</th><th>Email</th><th>Joined</th><th>Last login</th><th style="text-align:right">Logins</th><th style="text-align:right">Analyses</th></tr></thead>' +
+      '<tbody>' + (userRows || '<tr><td colspan="6" class="small">No users yet.</td></tr>') + '</tbody></table></div>' +
+      '<h3 style="font-size:14px;margin:16px 0 6px">Recent logins</h3>' +
+      '<div class="table-wrap" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md);padding:0 8px">' +
+      '<table><thead><tr><th>User</th><th>Email</th><th>Time</th></tr></thead>' +
+      '<tbody>' + (loginRows || '<tr><td colspan="3" class="small">No login events yet.</td></tr>') + '</tbody></table></div>';
+  }
+
+  function openAdminModal() {
+    if (!adminModal) return;
+    if (!profileModal.hidden) profileModal.hidden = true;
+    lastFocusedBeforeModal = document.activeElement;
+    adminModal.hidden = false;
+    loadAdminDirectory();
+  }
+
+  function closeAdminModal() {
+    if (!adminModal) return;
+    adminModal.hidden = true;
+    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
+      lastFocusedBeforeModal.focus();
+    }
+    lastFocusedBeforeModal = null;
+  }
+
+  if ($("profile-admin-btn")) $("profile-admin-btn").addEventListener("click", openAdminModal);
+  if ($("admin-close")) $("admin-close").addEventListener("click", closeAdminModal);
+  if ($("admin-ok")) $("admin-ok").addEventListener("click", closeAdminModal);
+  if ($("admin-refresh")) $("admin-refresh").addEventListener("click", loadAdminDirectory);
+  if (adminModal) {
+    adminModal.addEventListener("click", function (e) {
+      if (e.target === adminModal) closeAdminModal();
+    });
+  }
+
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
-      if (!shortcutsModal.hidden) {
+      if (adminModal && !adminModal.hidden) {
+        closeAdminModal();
+      } else if (!shortcutsModal.hidden) {
         closeShortcutsModal();
       } else if (!profileModal.hidden) {
         closeProfileModal();
@@ -1381,17 +1511,19 @@
     histSearch.value = "";
     histFilter.value = "";
     resetResultPanel();
-    renderHistory();
+    refreshHistoryFromServer();
     window.scrollTo(0, 0);
   }
 
   function exitToAuth(message) {
     currentSession = null;
+    histCache = [];
     showAllHistory = false;
     lastBatchRows = [];
     setNavOpen(false);
     if (!confirmModal.hidden) closeConfirmModal();
     if (!profileModal.hidden) closeProfileModal();
+    if (adminModal && !adminModal.hidden) closeAdminModal();
     if (!shortcutsModal.hidden) closeShortcutsModal();
     input.value = "";
     $("counter").textContent = "0 / 2000";
@@ -1477,12 +1609,16 @@
         confirmPassword: regFields.confirmPassword.input.value
       });
       if (!res.ok) {
-        Object.keys(regFields).forEach(function (k) {
-          if (res.errors && res.errors[k]) {
-            regTouched[k] = true;
-            setFieldError(regFields[k], res.errors[k], true);
-          }
-        });
+        if (res.errors) {
+          Object.keys(regFields).forEach(function (k) {
+            if (res.errors[k]) {
+              regTouched[k] = true;
+              setFieldError(regFields[k], res.errors[k], true);
+            }
+          });
+        } else {
+          showAlert(regError, res.error || "Could not create account. Please try again.");
+        }
         validateRegisterForm(true);
         return;
       }
@@ -1532,8 +1668,8 @@
     }
   });
 
-  $("logout-btn").addEventListener("click", function () {
-    auth.clearSession();
+  $("logout-btn").addEventListener("click", async function () {
+    await auth.clearSession();
     exitToAuth("You have been logged out.");
   });
 
@@ -1624,20 +1760,25 @@
   }
 
   /* -----------------------------------------
-     Initialize app
+     Initialize app (auto-detects Neon PostgreSQL backend)
      ----------------------------------------- */
-  applyTheme(getThemeMode(), false);
-  fillMetrics();
-  updateBatchCounter();
-  var existingSession = auth.getActiveSession();
-  if (existingSession) {
-    enterApp(existingSession);
-  } else {
-    appShell.hidden = true;
-    authScreen.hidden = true;
-    if (landingScreen) landingScreen.hidden = false;
-    validateRegisterForm(false);
-    resetResultPanel();
-  }
-  window.__TEXTVIBE_APP_READY = true;
+  (async function startApp() {
+    applyTheme(getThemeMode(), false);
+    fillMetrics();
+    updateBatchCounter();
+    if (auth.init) await auth.init();
+    var existingSession = auth.fetchActiveSession
+      ? await auth.fetchActiveSession()
+      : auth.getActiveSession();
+    if (existingSession) {
+      enterApp(existingSession);
+    } else {
+      appShell.hidden = true;
+      authScreen.hidden = true;
+      if (landingScreen) landingScreen.hidden = false;
+      validateRegisterForm(false);
+      resetResultPanel();
+    }
+    window.__TEXTVIBE_APP_READY = true;
+  })();
 })();

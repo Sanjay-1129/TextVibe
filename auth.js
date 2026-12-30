@@ -1,6 +1,8 @@
-/* Client-side authentication module (demo/local use only).
-   Hashes passwords using Web Crypto PBKDF2-SHA-256 (100,000 iterations,
-   random 16-byte salt per user). Sessions store only { username, loginAt }. */
+/* Dual-mode authentication & storage module for TextVibe.
+   - Server mode (Render / Node + Neon PostgreSQL): uses secure same-origin
+     /api/* endpoints with scrypt password hashing and HttpOnly session cookies.
+   - Local mode (file:/// or static host): seamlessly falls back to browser
+     localStorage/sessionStorage with Web Crypto PBKDF2-SHA-256 hashing. */
 (function (root) {
   "use strict";
 
@@ -10,8 +12,6 @@
   var SALT_BYTES = 16;
   var DERIVED_BITS = 256;
   var GENERIC_LOGIN_ERROR = "Incorrect username or password";
-
-  // Precomputed dummy salt for constant-effort verification when a user does not exist
   var DUMMY_SALT_HEX = "00112233445566778899aabbccddeeff";
 
   var NAME_RE = /^[A-Za-z\u00C0-\u024F\s'-]+$/;
@@ -21,7 +21,68 @@
   var PW_LETTER_RE = /[A-Za-z]/;
   var PW_NUMBER_RE = /\d/;
 
+  // Active mode: "local" until init() confirms a live PostgreSQL API
+  var mode = "local";
+  var currentServerSession = null;
+
+  function isServerMode() {
+    return mode === "postgres";
+  }
+
+  function getMode() {
+    return mode;
+  }
+
+  async function apiJson(url, options) {
+    var opts = Object.assign(
+      {
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" }
+      },
+      options || {}
+    );
+    if (opts.body && typeof opts.body !== "string") {
+      opts.headers = Object.assign({}, opts.headers, { "Content-Type": "application/json" });
+      opts.body = JSON.stringify(opts.body);
+    }
+    var res = await fetch(url, opts);
+    var data = null;
+    try {
+      data = await res.json();
+    } catch (e) {
+      data = null;
+    }
+    return { status: res.status, ok: res.ok, data: data };
+  }
+
+  // Probe backend once on startup (instant no-op on file:/// URLs)
+  async function init() {
+    if (typeof root.fetch !== "function" || !root.location || root.location.protocol === "file:") {
+      mode = "local";
+      return mode;
+    }
+    try {
+      var res = await fetch("/api/health", {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" }
+      });
+      if (res.ok) {
+        var data = await res.json();
+        if (data && data.ok && data.db && data.backend === "postgres") {
+          mode = "postgres";
+          return mode;
+        }
+      }
+    } catch (e) {
+      // Static hosting or offline — fall back cleanly to local mode
+    }
+    mode = "local";
+    return mode;
+  }
+
   function hasWebCrypto() {
+    if (isServerMode()) return true; // Server handles scrypt hashing
     return Boolean(
       root.crypto &&
       root.crypto.subtle &&
@@ -47,7 +108,6 @@
     return out;
   }
 
-  // Constant-time string comparison to avoid timing leaks on hash checks
   function timingSafeEqual(a, b) {
     if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) {
       return false;
@@ -60,7 +120,7 @@
   }
 
   async function hashPassword(password, saltHex) {
-    if (!hasWebCrypto()) {
+    if (!root.crypto || !root.crypto.subtle) {
       throw new Error("Secure password hashing requires Web Crypto API (use a modern browser over https:// or localhost).");
     }
     var enc = new TextEncoder();
@@ -140,13 +200,9 @@
     return null;
   }
 
-  function saveSession(username, persist) {
+  function saveLocalSession(username, persist) {
     var loginAt = new Date().toISOString();
-    var payload = JSON.stringify({
-      username: username,
-      loginAt: loginAt
-    });
-    // Ensure only one storage holds the active session
+    var payload = JSON.stringify({ username: username, loginAt: loginAt });
     try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
     try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
     if (persist) {
@@ -157,12 +213,24 @@
     return loginAt;
   }
 
-  function clearSession() {
+  function clearLocalSession() {
     try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
     try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
   }
 
+  async function clearSession() {
+    currentServerSession = null;
+    if (isServerMode()) {
+      try {
+        await apiJson("/api/auth/logout", { method: "POST" });
+      } catch (e) {}
+      return;
+    }
+    clearLocalSession();
+  }
+
   function getActiveSession() {
+    if (isServerMode()) return currentServerSession;
     var raw = null;
     var storageType = null;
     try {
@@ -179,28 +247,44 @@
     try {
       var session = JSON.parse(raw);
       if (!session || typeof session.username !== "string" || typeof session.loginAt !== "string") {
-        clearSession();
+        clearLocalSession();
         return null;
       }
       var user = findUserByUsername(session.username);
       if (!user) {
-        clearSession();
+        clearLocalSession();
         return null;
       }
       return {
         username: user.username,
         name: user.name,
         email: user.email,
+        createdAt: user.createdAt || null,
         loginAt: session.loginAt,
-        storage: storageType
+        storage: storageType,
+        isAdmin: false,
+        backend: "local"
       };
     } catch (e) {
-      clearSession();
+      clearLocalSession();
       return null;
     }
   }
 
-  // Field validators — return empty string when valid, or an error message
+  async function fetchActiveSession() {
+    if (!isServerMode()) return getActiveSession();
+    try {
+      var res = await apiJson("/api/auth/me", { method: "GET" });
+      if (res.ok && res.data && res.data.session) {
+        currentServerSession = res.data.session;
+        return currentServerSession;
+      }
+    } catch (e) {}
+    currentServerSession = null;
+    return null;
+  }
+
+  // Validators (uniqueness checked locally in local mode; server checks uniqueness in postgres mode)
   function validateName(value) {
     var v = String(value || "").trim();
     if (!v) return "Full name is required.";
@@ -218,7 +302,7 @@
     if (v.length > 254 || v.indexOf("..") !== -1 || !EMAIL_RE.test(v)) {
       return "Enter a valid email address.";
     }
-    if (checkUnique && findUserByEmail(v)) {
+    if (checkUnique && !isServerMode() && findUserByEmail(v)) {
       return "An account with this email already exists.";
     }
     return "";
@@ -231,7 +315,7 @@
     if (v.length < 3) return "Username must be at least 3 characters.";
     if (v.length > 20) return "Username must be 20 characters or fewer.";
     if (!USERNAME_RE.test(v)) return "Use only letters, numbers, and underscores.";
-    if (checkUnique && findUserByUsername(v)) {
+    if (checkUnique && !isServerMode() && findUserByUsername(v)) {
       return "This username is already taken.";
     }
     return "";
@@ -269,7 +353,6 @@
     if (reqs.number && reqs.letter) score++;
     if (/[^A-Za-z0-9]/.test(v)) score++;
 
-    // Keep unmet baseline requirements below "Good"
     if (!reqs.length || !reqs.letter || !reqs.number) {
       return { level: v.length >= 6 ? 2 : 1, label: v.length >= 6 ? "Fair" : "Weak", reqs: reqs };
     }
@@ -279,6 +362,28 @@
   }
 
   async function registerUser(fields) {
+    if (isServerMode()) {
+      var res = await apiJson("/api/auth/register", {
+        method: "POST",
+        body: {
+          name: fields.name,
+          email: fields.email,
+          username: fields.username,
+          password: fields.password,
+          confirmPassword: fields.confirmPassword
+        }
+      });
+      if (!res.ok || !res.data || !res.data.ok) {
+        return {
+          ok: false,
+          errors: (res.data && res.data.errors) || null,
+          error: (res.data && res.data.error) || "Could not create account."
+        };
+      }
+      currentServerSession = res.data.session;
+      return { ok: true, session: currentServerSession };
+    }
+
     var name = String(fields.name || "").trim();
     var email = String(fields.email || "").trim().toLowerCase();
     var username = String(fields.username || "");
@@ -308,30 +413,45 @@
     };
     users.push(newUser);
     writeUsers(users);
-    // Persist new account's session in localStorage until they explicitly log out
-    var loginAt = saveSession(newUser.username, true);
+    var loginAt = saveLocalSession(newUser.username, true);
     return {
       ok: true,
       session: {
         username: newUser.username,
         name: newUser.name,
         email: newUser.email,
+        createdAt: newUser.createdAt,
         loginAt: loginAt,
-        storage: "local"
+        storage: "local",
+        isAdmin: false,
+        backend: "local"
       }
     };
   }
 
   async function loginUser(identifier, password, staySignedIn) {
+    if (isServerMode()) {
+      var res = await apiJson("/api/auth/login", {
+        method: "POST",
+        body: {
+          identifier: identifier,
+          password: password,
+          staySignedIn: Boolean(staySignedIn)
+        }
+      });
+      if (!res.ok || !res.data || !res.data.ok) {
+        return { ok: false, error: (res.data && res.data.error) || GENERIC_LOGIN_ERROR };
+      }
+      currentServerSession = res.data.session;
+      return { ok: true, session: currentServerSession };
+    }
+
     var id = String(identifier || "").trim();
     var pw = String(password || "");
-    if (!id || !pw) {
-      return { ok: false, error: GENERIC_LOGIN_ERROR };
-    }
+    if (!id || !pw) return { ok: false, error: GENERIC_LOGIN_ERROR };
 
     var user = findUserByIdentifier(id);
     if (!user || !user.salt || !user.hash) {
-      // Run a dummy derivation so failure timing mirrors a real password check
       await hashPassword(pw, DUMMY_SALT_HEX);
       return { ok: false, error: GENERIC_LOGIN_ERROR };
     }
@@ -341,21 +461,33 @@
       return { ok: false, error: GENERIC_LOGIN_ERROR };
     }
 
-    var loginAt = saveSession(user.username, Boolean(staySignedIn));
+    var loginAt = saveLocalSession(user.username, Boolean(staySignedIn));
     return {
       ok: true,
       session: {
         username: user.username,
         name: user.name,
         email: user.email,
+        createdAt: user.createdAt || null,
         loginAt: loginAt,
-        storage: staySignedIn ? "local" : "session"
+        storage: staySignedIn ? "local" : "session",
+        isAdmin: false,
+        backend: "local"
       }
     };
   }
 
-  // Returns safe public profile fields (never exposes salt or hash)
   function getUserProfile(username) {
+    if (isServerMode()) {
+      if (!currentServerSession) return null;
+      return {
+        name: currentServerSession.name,
+        email: currentServerSession.email,
+        username: currentServerSession.username,
+        createdAt: currentServerSession.createdAt || null,
+        lastLoginAt: currentServerSession.lastLoginAt || null
+      };
+    }
     var user = findUserByUsername(username);
     if (!user) return null;
     return {
@@ -366,10 +498,23 @@
     };
   }
 
-  function updateDisplayName(username, newName) {
+  async function updateDisplayName(username, newName) {
     var cleaned = String(newName || "").trim();
     var err = validateName(cleaned);
     if (err) return { ok: false, error: err };
+
+    if (isServerMode()) {
+      var res = await apiJson("/api/auth/profile", {
+        method: "PATCH",
+        body: { name: cleaned }
+      });
+      if (!res.ok || !res.data || !res.data.ok) {
+        return { ok: false, error: (res.data && res.data.error) || "Could not update display name." };
+      }
+      if (res.data.session) currentServerSession = res.data.session;
+      return { ok: true, name: res.data.name };
+    }
+
     var target = String(username || "").toLowerCase();
     var users = readUsers();
     for (var i = 0; i < users.length; i++) {
@@ -382,11 +527,57 @@
     return { ok: false, error: "Account not found." };
   }
 
+  /* -----------------------------------------
+     Server-mode history helpers (Neon PostgreSQL)
+     ----------------------------------------- */
+  async function fetchHistory() {
+    if (!isServerMode()) return null;
+    var res = await apiJson("/api/history", { method: "GET" });
+    if (res.ok && res.data && Array.isArray(res.data.entries)) return res.data.entries;
+    return [];
+  }
+
+  async function saveHistoryEntries(entries) {
+    if (!isServerMode()) return null;
+    var res = await apiJson("/api/history", {
+      method: "POST",
+      body: { entries: entries }
+    });
+    if (res.ok && res.data && Array.isArray(res.data.entries)) return res.data.entries;
+    return [];
+  }
+
+  async function deleteHistoryEntry(id) {
+    if (!isServerMode()) return false;
+    var res = await apiJson("/api/history/" + encodeURIComponent(id), { method: "DELETE" });
+    return res.ok;
+  }
+
+  async function clearHistoryAll() {
+    if (!isServerMode()) return false;
+    var res = await apiJson("/api/history", { method: "DELETE" });
+    return res.ok;
+  }
+
+  async function fetchAdminUsers() {
+    if (!isServerMode()) {
+      return { ok: false, error: "Admin user directory requires the Neon PostgreSQL backend." };
+    }
+    var res = await apiJson("/api/admin/users", { method: "GET" });
+    if (!res.ok || !res.data || !res.data.ok) {
+      return { ok: false, error: (res.data && res.data.error) || "Admin access required." };
+    }
+    return res.data;
+  }
+
   var api = {
     USERS_KEY: USERS_KEY,
     SESSION_KEY: SESSION_KEY,
     GENERIC_LOGIN_ERROR: GENERIC_LOGIN_ERROR,
     PBKDF2_ITERATIONS: PBKDF2_ITERATIONS,
+    init: init,
+    getMode: getMode,
+    isServerMode: isServerMode,
     hasWebCrypto: hasWebCrypto,
     hashPassword: hashPassword,
     validateName: validateName,
@@ -398,9 +589,15 @@
     registerUser: registerUser,
     loginUser: loginUser,
     getActiveSession: getActiveSession,
+    fetchActiveSession: fetchActiveSession,
     clearSession: clearSession,
     getUserProfile: getUserProfile,
-    updateDisplayName: updateDisplayName
+    updateDisplayName: updateDisplayName,
+    fetchHistory: fetchHistory,
+    saveHistoryEntries: saveHistoryEntries,
+    deleteHistoryEntry: deleteHistoryEntry,
+    clearHistoryAll: clearHistoryAll,
+    fetchAdminUsers: fetchAdminUsers
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api;

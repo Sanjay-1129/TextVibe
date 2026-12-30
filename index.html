@@ -4188,13 +4188,35 @@ td.num {
         <div class="field-error" id="profile-name-err" role="alert" hidden></div>
       </div>
       <div class="modal-actions" style="margin-top:4px;justify-content:space-between">
-        <button class="btn btn-ghost btn-sm" id="profile-export" type="button">Export my data</button>
+        <div class="btn-group">
+          <button class="btn btn-ghost btn-sm" id="profile-export" type="button">Export my data</button>
+          <button class="btn btn-ghost btn-sm" id="profile-admin-btn" type="button" hidden>Users (Admin)</button>
+        </div>
         <div class="btn-group">
           <button class="btn btn-secondary btn-sm" id="profile-cancel" type="button">Close</button>
           <button class="btn btn-primary btn-sm" id="profile-save" type="submit">Save name</button>
         </div>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- ADMIN USERS & SIGN-INS MODAL (visible only to ADMIN_EMAIL in Neon mode) -->
+<div class="modal-backdrop" id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title" hidden>
+  <div class="modal-card" style="max-width:740px">
+    <div class="card-title-row" style="margin-bottom:10px">
+      <h2 id="admin-modal-title" style="margin:0">Registered users &amp; sign-ins</h2>
+      <div class="btn-group">
+        <button class="btn btn-ghost btn-sm" id="admin-refresh" type="button">Refresh</button>
+        <button class="btn-icon" id="admin-close" type="button" aria-label="Close admin dialog">&times;</button>
+      </div>
+    </div>
+    <div id="admin-modal-body">
+      <p class="small">Loading users from Neon PostgreSQL...</p>
+    </div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn btn-primary btn-sm" id="admin-ok" type="button">Done</button>
+    </div>
   </div>
 </div>
 
@@ -4222,8 +4244,8 @@ td.num {
 <script src="model.js"></script>
 <script src="metrics.js"></script>
 <script src="engine.js?v=2"></script>
-<script src="auth.js?v=2"></script>
-<script src="app.js?v=5"></script>
+<script src="auth.js?v=3"></script>
+<script src="app.js?v=6"></script>
 <script>
   /* Preview-mode fallback: only runs if sibling JS files failed to load */
   if (!window.__TEXTVIBE_APP_READY) {

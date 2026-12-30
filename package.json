@@ -1,0 +1,16 @@
+{
+  "name": "textvibe",
+  "version": "2.0.0",
+  "description": "TextVibe — Classic Emotion Detection Studio with Neon PostgreSQL backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.3"
+  }
+}
