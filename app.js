@@ -46,6 +46,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // Shell & analyzer refs
+  var landingScreen = $("landing-screen");
   var authScreen = $("auth-screen");
   var appShell = $("app-shell");
   var loginView = $("login-view");
@@ -1338,6 +1339,21 @@
     }
   }
 
+  function showLanding() {
+    appShell.hidden = true;
+    authScreen.hidden = true;
+    if (landingScreen) landingScreen.hidden = false;
+    window.scrollTo(0, 0);
+  }
+
+  function openAuthFromLanding(which) {
+    if (landingScreen) landingScreen.hidden = true;
+    appShell.hidden = true;
+    authScreen.hidden = false;
+    showAuthView(which || "login");
+    window.scrollTo(0, 0);
+  }
+
   function enterApp(session) {
     currentSession = session;
     showAllHistory = false;
@@ -1345,6 +1361,7 @@
     $("nav-user-pill").setAttribute("title", session.name + " (@" + session.username + ") \u2014 click for profile");
     $("nav-avatar").textContent = getInitials(session.name, session.username);
 
+    if (landingScreen) landingScreen.hidden = true;
     authScreen.hidden = true;
     appShell.hidden = false;
     setNavOpen(false);
@@ -1390,6 +1407,7 @@
     renderHistory();
 
     appShell.hidden = true;
+    if (landingScreen) landingScreen.hidden = true;
     authScreen.hidden = false;
     resetRegisterForm();
     resetLoginForm();
@@ -1415,6 +1433,14 @@
 
   $("go-register").addEventListener("click", function () { showAuthView("register"); });
   $("go-login").addEventListener("click", function () { showAuthView("login"); });
+  if ($("back-to-landing")) {
+    $("back-to-landing").addEventListener("click", showLanding);
+  }
+  document.querySelectorAll("[data-open-auth]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      openAuthFromLanding(btn.getAttribute("data-open-auth"));
+    });
+  });
 
   Object.keys(regFields).forEach(function (key) {
     var field = regFields[key].input;
@@ -1608,7 +1634,8 @@
     enterApp(existingSession);
   } else {
     appShell.hidden = true;
-    authScreen.hidden = false;
+    authScreen.hidden = true;
+    if (landingScreen) landingScreen.hidden = false;
     validateRegisterForm(false);
     resetResultPanel();
   }

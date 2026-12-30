@@ -2731,8 +2731,437 @@ td.num {
   }
 }
 
+/* =========================================
+   PRE-LOGIN LANDING DASHBOARD
+   Classic Editorial Showcase (shown before Sign In)
+   ========================================= */
+.landing-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow-x: clip;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 60% 55% at 8% 12%, rgba(110, 29, 45, 0.12), transparent 62%),
+    radial-gradient(ellipse 55% 50% at 92% 18%, rgba(201, 161, 82, 0.14), transparent 64%),
+    radial-gradient(ellipse 45% 40% at 65% 80%, rgba(27, 107, 99, 0.08), transparent 65%),
+    radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+}
+
+:root[data-theme="dark"] .landing-screen {
+  background-image:
+    radial-gradient(ellipse 60% 55% at 8% 12%, rgba(140, 42, 62, 0.2), transparent 62%),
+    radial-gradient(ellipse 55% 50% at 92% 18%, rgba(214, 174, 101, 0.14), transparent 64%),
+    radial-gradient(ellipse 45% 40% at 65% 80%, rgba(108, 210, 198, 0.07), transparent 65%),
+    radial-gradient(var(--dot-color) 1px, transparent 1px);
+}
+
+.landing-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--header-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+
+.landing-nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: var(--header-h);
+}
+
+.landing-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.landing-hero {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: clamp(44px, 7vw, 84px) 0 clamp(38px, 6vw, 68px);
+}
+
+.landing-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: clamp(32px, 5vw, 64px);
+  align-items: center;
+}
+
+.landing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-xs);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: var(--space-5);
+}
+
+.landing-pill svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--gold);
+}
+
+.landing-title {
+  font-family: var(--font-serif);
+  font-size: clamp(38px, 5.4vw, 62px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  margin-bottom: var(--space-5);
+}
+
+.landing-title-accent {
+  display: block;
+  font-style: italic;
+  font-weight: 600;
+  background: linear-gradient(95deg, #6e1d2d 0%, #a64a3e 48%, #b9862d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root[data-theme="dark"] .landing-title-accent {
+  background: linear-gradient(95deg, #f3d089 0%, #e6b87a 52%, #e89aa8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.landing-desc {
+  font-size: clamp(15.5px, 1.8vw, 17.5px);
+  line-height: 1.68;
+  color: var(--ink-secondary);
+  max-width: 54ch;
+  margin-bottom: var(--space-8);
+}
+
+.landing-cta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: var(--space-8);
+}
+
+.landing-trust {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.landing-trust-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.landing-trust-item svg {
+  width: 16px;
+  height: 16px;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+/* Right dark showcase visual panel (inspired by reference card) */
+.showcase-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.showcase-card {
+  position: relative;
+  width: 100%;
+  max-width: 490px;
+  aspect-ratio: 16 / 12.2;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 48%, rgba(214, 174, 101, 0.14), transparent 68%),
+    radial-gradient(ellipse 55% 50% at 22% 20%, rgba(110, 29, 45, 0.42), transparent 65%),
+    radial-gradient(ellipse 55% 50% at 85% 85%, rgba(27, 107, 99, 0.22), transparent 65%),
+    linear-gradient(155deg, #171214 0%, #0e0d12 52%, #131117 100%);
+  border: 1px solid rgba(214, 174, 101, 0.34);
+  box-shadow:
+    0 28px 60px rgba(24, 16, 12, 0.26),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+    0 1px 0 rgba(243, 208, 137, 0.28) inset;
+  overflow: hidden;
+  padding: 20px;
+  display: grid;
+  place-items: center;
+}
+
+:root[data-theme="dark"] .showcase-card {
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.65),
+    0 0 42px rgba(214, 174, 101, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+}
+
+.showcase-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 3px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, transparent, #e6c687, #6cd2c6, #e6c687, transparent);
+  opacity: 0.9;
+}
+
+.showcase-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(230, 198, 135, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+  pointer-events: none;
+}
+
+.showcase-svg {
+  position: relative;
+  z-index: 1;
+  width: 78%;
+  max-width: 310px;
+  height: auto;
+  display: block;
+}
+
+.sc-chip {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(18, 16, 20, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4eee4;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+}
+
+.sc-chip .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sc-tl { top: 18px; left: 18px; }
+.sc-tr { top: 18px; right: 18px; }
+.sc-bl { bottom: 18px; left: 18px; }
+.sc-br { bottom: 18px; right: 18px; }
+
+.dot-teal { background: #5eead4; box-shadow: 0 0 8px rgba(94, 234, 212, 0.7); }
+.dot-gold { background: #f3c461; box-shadow: 0 0 8px rgba(243, 196, 97, 0.7); }
+.dot-green { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.7); }
+.dot-rose { background: #f472a8; box-shadow: 0 0 8px rgba(244, 114, 168, 0.7); }
+
+/* Pulse animation on central scan dot */
+@keyframes tv-pulse {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.16); }
+}
+
+.sc-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tv-pulse 2.8s ease-in-out infinite;
+}
+
+/* Compact showcase feature strip below hero */
+.landing-features {
+  padding: 0 0 clamp(38px, 5vw, 60px);
+}
+
+.landing-feat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.landing-feat {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 2.5px solid var(--gold);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--ease), box-shadow var(--ease), border-color var(--ease);
+}
+
+.landing-feat:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.landing-feat-idx {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+
+.landing-feat h3 {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.landing-feat p {
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.landing-emo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--space-6);
+}
+
+.landing-emo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.landing-footer {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.landing-footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.auth-back-wrap {
+  position: fixed;
+  top: var(--space-4);
+  left: var(--space-4);
+  z-index: 25;
+}
+
+.auth-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: background var(--ease), border-color var(--ease), color var(--ease);
+}
+
+.auth-back-btn:hover {
+  background: var(--surface-muted);
+  border-color: var(--gold);
+  color: var(--ink);
+}
+
+@media (max-width: 960px) {
+  .landing-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+  .landing-feat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .showcase-card {
+    max-width: 520px;
+  }
+}
+
+@media (max-width: 600px) {
+  .landing-feat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing-nav-actions .btn-secondary {
+    display: none;
+  }
+  .showcase-card {
+    aspect-ratio: 4 / 3.4;
+    padding: 14px;
+  }
+  .sc-chip {
+    font-size: 10.5px;
+    padding: 5px 9px;
+  }
+  .sc-tl { top: 12px; left: 12px; }
+  .sc-tr { top: 12px; right: 12px; }
+  .sc-bl { bottom: 12px; left: 12px; }
+  .sc-br { bottom: 12px; right: 12px; }
+  .auth-back-btn span {
+    display: none;
+  }
+  .auth-back-btn {
+    padding: 0 11px;
+  }
+}
+
 /* Clean Print / Save PDF Report */
 @media print {
+  .landing-screen, .auth-back-wrap { display: none !important; }
   :root, :root[data-theme="dark"] {
     color-scheme: light !important;
     --bg: #ffffff !important;
@@ -2772,9 +3201,206 @@ td.num {
 <body>
 
 <!-- =========================================
+     PRE-LOGIN LANDING DASHBOARD
+     ========================================= -->
+<div class="landing-screen" id="landing-screen">
+  <header class="landing-nav">
+    <div class="wrap landing-nav-inner">
+      <a class="brand" href="#landing-screen" aria-label="TextVibe home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="logo-light" viewBox="0 0 48 48" fill="none">
+            <rect width="48" height="48" rx="13" fill="#6e1d2d"/>
+            <rect x="3.2" y="3.2" width="41.6" height="41.6" rx="10" stroke="#d9b56f" stroke-width="1.25" stroke-opacity="0.82"/>
+            <circle cx="7.4" cy="7.4" r="0.9" fill="#d9b56f" fill-opacity="0.72"/>
+            <circle cx="40.6" cy="7.4" r="0.9" fill="#d9b56f" fill-opacity="0.72"/>
+            <circle cx="7.4" cy="40.6" r="0.9" fill="#d9b56f" fill-opacity="0.72"/>
+            <circle cx="40.6" cy="40.6" r="0.9" fill="#d9b56f" fill-opacity="0.72"/>
+            <path d="M17 11.5H31A5 5 0 0 1 36 16.5V26.5A5 5 0 0 1 31 31.5H22.2L15.2 37.2V31.16A5 5 0 0 1 12 26.5V16.5A5 5 0 0 1 17 11.5Z" stroke="#faf6ee" stroke-width="1.95" stroke-linejoin="round"/>
+            <path d="M24 27.9C24 27.9 17.5 23.7 17.5 19.6C17.5 17.6 19.1 16.2 20.9 16.2C22.1 16.2 23.3 16.9 24 18C24.7 16.9 25.9 16.2 27.1 16.2C28.9 16.2 30.5 17.6 30.5 19.6C30.5 23.7 24 27.9 24 27.9Z" fill="#e2be76"/>
+            <path d="M16.2 21.6H20.2L21.9 18.8L24.1 24.4L25.9 21.6H31.8" stroke="#6e1d2d" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <svg class="logo-dark" viewBox="0 0 48 48" fill="none">
+            <rect width="48" height="48" rx="13" fill="#18130f"/>
+            <rect x="2" y="2" width="44" height="44" rx="11" stroke="#d6ae65" stroke-width="1.5"/>
+            <rect x="5.2" y="5.2" width="37.6" height="37.6" rx="8.2" stroke="#d6ae65" stroke-width="0.75" stroke-opacity="0.45"/>
+            <circle cx="8.6" cy="8.6" r="0.85" fill="#e6c687" fill-opacity="0.75"/>
+            <circle cx="39.4" cy="8.6" r="0.85" fill="#e6c687" fill-opacity="0.75"/>
+            <circle cx="8.6" cy="39.4" r="0.85" fill="#e6c687" fill-opacity="0.75"/>
+            <circle cx="39.4" cy="39.4" r="0.85" fill="#e6c687" fill-opacity="0.75"/>
+            <path d="M17 11.5H31A5 5 0 0 1 36 16.5V26.5A5 5 0 0 1 31 31.5H22.2L15.2 37.2V31.16A5 5 0 0 1 12 26.5V16.5A5 5 0 0 1 17 11.5Z" stroke="#f5efe6" stroke-width="1.9" stroke-linejoin="round"/>
+            <path d="M24 27.9C24 27.9 17.5 23.7 17.5 19.6C17.5 17.6 19.1 16.2 20.9 16.2C22.1 16.2 23.3 16.9 24 18C24.7 16.9 25.9 16.2 27.1 16.2C28.9 16.2 30.5 17.6 30.5 19.6C30.5 23.7 24 27.9 24 27.9Z" fill="#e6c687"/>
+            <path d="M16.2 21.6H20.2L21.9 18.8L24.1 24.4L25.9 21.6H31.8" stroke="#18130f" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-wordmark">
+          <span class="brand-name">TextVibe</span>
+          <span class="brand-tagline">Emotion Studio</span>
+        </span>
+      </a>
+
+      <div class="landing-nav-actions">
+        <div class="theme-switch" role="group" aria-label="Color theme">
+          <button class="theme-opt" type="button" data-theme-set="light" aria-label="Bright mode" title="Bright mode" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+            <span>Bright</span>
+          </button>
+          <button class="theme-opt" type="button" data-theme-set="dark" aria-label="Dark mode" title="Dark mode" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            <span>Dark</span>
+          </button>
+        </div>
+        <button class="btn btn-secondary btn-sm" type="button" data-open-auth="login">Login</button>
+        <button class="btn btn-primary btn-sm" type="button" data-open-auth="register">Create Account</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="landing-hero">
+    <div class="wrap landing-hero-grid">
+      <div>
+        <div class="landing-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"></path>
+          </svg>
+          <span>AI-Powered Text Emotion Analysis</span>
+        </div>
+
+        <h1 class="landing-title">
+          Emotion-Based
+          <span class="landing-title-accent">Text Analyzer</span>
+        </h1>
+
+        <p class="landing-desc">
+          Words carry subtle human emotions. Type any message, compare two drafts side by side, or process a batch of up to 50 lines across six classic emotion categories using our Hybrid Linear SVM &amp; Lexicon engine &mdash; with word highlights, journal insights, and PDF reports.
+        </p>
+
+        <div class="landing-cta">
+          <button class="btn btn-primary btn-lg" type="button" data-open-auth="register">
+            <span>Create Account</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+          <button class="btn btn-secondary btn-lg" type="button" data-open-auth="login">Login</button>
+        </div>
+
+        <div class="landing-trust" aria-label="Key highlights">
+          <span class="landing-trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span>PBKDF2 Local Auth</span>
+          </span>
+          <span class="landing-trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path></svg>
+            <span>Browser-Only Privacy</span>
+          </span>
+          <span class="landing-trust-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"></path></svg>
+            <span>6-Class Hybrid SVM</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="showcase-wrap" aria-hidden="true">
+        <div class="showcase-card">
+          <div class="sc-chip sc-tl"><span class="dot dot-teal"></span>TF-IDF 30K Vocab</div>
+          <div class="sc-chip sc-tr"><span class="dot dot-rose"></span>Linear SVM Ready</div>
+          <div class="sc-chip sc-bl"><span class="dot dot-green"></span>6 Emotion Classes</div>
+          <div class="sc-chip sc-br"><span class="dot dot-gold"></span>Journal + PDF Reports</div>
+
+          <svg class="showcase-svg" viewBox="0 0 300 220" fill="none">
+            <defs>
+              <linearGradient id="tvScanGrad" x1="40" y1="30" x2="260" y2="190" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#5eead4"/>
+                <stop offset="50%" stop-color="#f3c461"/>
+                <stop offset="100%" stop-color="#f472a8"/>
+              </linearGradient>
+              <radialGradient id="tvCoreGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f3c461" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#f3c461" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+
+            <!-- Ambient glow -->
+            <circle cx="150" cy="110" r="82" fill="url(#tvCoreGlow)"/>
+
+            <!-- Scanning reticle corner brackets -->
+            <path d="M56 64V44H76" stroke="#5eead4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M244 64V44H224" stroke="#f3c461" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M56 156V176H76" stroke="#5eead4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M244 156V176H224" stroke="#f472a8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- Speech bubble text-frame outline -->
+            <path d="M104 62H196A18 18 0 0 1 214 80V128A18 18 0 0 1 196 146H140L114 166V146H104A18 18 0 0 1 86 128V80A18 18 0 0 1 104 62Z" stroke="url(#tvScanGrad)" stroke-width="2" stroke-linejoin="round"/>
+
+            <!-- Abstract text lines inside bubble -->
+            <line x1="108" y1="86" x2="176" y2="86" stroke="#d8cec0" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="108" y1="100" x2="192" y2="100" stroke="#d8cec0" stroke-opacity="0.32" stroke-width="2.2" stroke-linecap="round"/>
+
+            <!-- Emotion heartbeat pulse wave -->
+            <path d="M104 121H124L135 104L148 134L161 112L170 121H196" stroke="url(#tvScanGrad)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- Detected signal nodes -->
+            <circle class="sc-pulse" cx="135" cy="104" r="4" fill="#5eead4"/>
+            <circle class="sc-pulse" cx="148" cy="134" r="4" fill="#f3c461"/>
+            <circle class="sc-pulse" cx="161" cy="112" r="4" fill="#f472a8"/>
+            <circle cx="176" cy="86" r="3" fill="#5eead4" fill-opacity="0.8"/>
+            <circle cx="192" cy="100" r="2.6" fill="#f3c461" fill-opacity="0.8"/>
+
+            <!-- Subtle horizontal scan line -->
+            <line x1="68" y1="121" x2="232" y2="121" stroke="#f3c461" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="4 4"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <section class="landing-features" aria-label="Included analysis modes">
+    <div class="wrap">
+      <div class="landing-feat-grid">
+        <div class="landing-feat">
+          <div class="landing-feat-idx">I &middot; Single Analysis</div>
+          <h3>Single Text Analyze</h3>
+          <p>Instant scoring with inline word highlights, confidence margin, OOV token inspector, and printable PDF report.</p>
+        </div>
+        <div class="landing-feat">
+          <div class="landing-feat-idx">II &middot; Draft Diff</div>
+          <h3>Compare Text Analyze</h3>
+          <p>Place Draft A and Draft B side by side to measure exact percentage-point emotion shifts across all six classes.</p>
+        </div>
+        <div class="landing-feat">
+          <div class="landing-feat-idx">III &middot; Multi-Line</div>
+          <h3>Batch Text Analyze</h3>
+          <p>Scan up to 50 messages at once with distribution charts, personal journal trends, and safe CSV/JSON exports.</p>
+        </div>
+      </div>
+
+      <div class="landing-emo-bar" aria-label="Supported emotions">
+        <span class="landing-emo-tag">&#127783;&#65039; Sadness</span>
+        <span class="landing-emo-tag">&#128522; Joy</span>
+        <span class="landing-emo-tag">&#128150; Love</span>
+        <span class="landing-emo-tag">&#128545; Anger</span>
+        <span class="landing-emo-tag">&#128552; Fear</span>
+        <span class="landing-emo-tag">&#128558; Surprise</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <div class="wrap landing-footer-inner">
+      <span><span class="footer-brand">TextVibe</span> &middot; Classic Emotion Detection Studio</span>
+      <span>100% client-side &middot; Your text never leaves your device</span>
+    </div>
+  </footer>
+</div>
+
+<!-- =========================================
      AUTHENTICATION SCREEN
      ========================================= -->
-<div class="auth-screen" id="auth-screen">
+<div class="auth-screen" id="auth-screen" hidden>
+  <div class="auth-back-wrap">
+    <button class="auth-back-btn" id="back-to-landing" type="button" aria-label="Back to overview">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+      <span>Back to overview</span>
+    </button>
+  </div>
   <div class="auth-theme-wrap">
     <div class="theme-switch" role="group" aria-label="Color theme">
       <button class="theme-opt" type="button" data-theme-set="light" aria-label="Bright mode" title="Bright mode" aria-pressed="true">
@@ -3597,18 +4223,38 @@ td.num {
 <script src="metrics.js"></script>
 <script src="engine.js?v=2"></script>
 <script src="auth.js?v=2"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script>
   /* Preview-mode fallback: only runs if sibling JS files failed to load */
   if (!window.__TEXTVIBE_APP_READY) {
     (function () {
+      var landing = document.getElementById("landing-screen");
+      var authScr = document.getElementById("auth-screen");
       var loginView = document.getElementById("login-view");
       var registerView = document.getElementById("register-view");
       var loginErr = document.getElementById("login-error");
       var regErr = document.getElementById("reg-error");
+      var backBtn = document.getElementById("back-to-landing");
       var msg = "You are viewing the editor's single-file preview, which blocks sibling files (auth.js, app.js, model.js). Open index.html directly in Chrome or Edge to use TextVibe: file:///C:/Users/DELL/OneDrive/emotis/index.html";
       if (loginErr) { loginErr.textContent = msg; loginErr.hidden = false; }
       if (regErr) { regErr.textContent = msg; regErr.hidden = false; }
+      document.querySelectorAll("[data-open-auth]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var mode = btn.getAttribute("data-open-auth");
+          if (landing) landing.hidden = true;
+          if (authScr) authScr.hidden = false;
+          if (loginView && registerView) {
+            loginView.hidden = mode === "register";
+            registerView.hidden = mode !== "register";
+          }
+        });
+      });
+      if (backBtn) {
+        backBtn.addEventListener("click", function () {
+          if (authScr) authScr.hidden = true;
+          if (landing) landing.hidden = false;
+        });
+      }
       function syncBtns(mode) {
         document.querySelectorAll("[data-theme-set]").forEach(function (b) {
           b.setAttribute("aria-pressed", b.getAttribute("data-theme-set") === mode ? "true" : "false");
