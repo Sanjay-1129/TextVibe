@@ -39,10 +39,11 @@ Option A, Netlify Drop (fastest):
 2. Drag the whole `emotis` folder onto the page.
 3. You receive a public link. Rename the site in Site settings if you want.
 
-Option B, GitHub Pages:
-1. Create a public repository and upload all files to the root.
-2. Settings > Pages > Source: Deploy from branch > main > / (root) > Save.
-3. Your site will be at https://YOUR-USERNAME.github.io/REPOSITORY-NAME/
+Option B, GitHub Pages (recommended — live link: https://sanjay-1129.github.io/TextVibe/):
+1. Open https://github.com/Sanjay-1129/TextVibe/settings/pages
+2. Under **Build and deployment → Source**, select **Deploy from a branch**.
+3. Choose Branch **`main`**, folder **`/ (root)`**, and click **Save**.
+4. Wait ~1 minute and refresh to get your live link.
 
 ## Retrain on new data
 
